@@ -46,3 +46,7 @@ app.*.map.json
 
 figma/
 md_files/
+# Environment configuration
+.env
+.env.*
+!.env.example

@@ -1,0 +1,32 @@
+import '../entities/auth_user.dart';
+
+enum AuthFailureType {
+  network,
+  configuration,
+  invalidCredentials,
+  sessionUnavailable,
+  providerUnavailable,
+  unknown,
+}
+
+sealed class AuthResult {
+  const AuthResult();
+}
+
+final class AuthSuccess extends AuthResult {
+  const AuthSuccess(this.user);
+
+  final AuthUser user;
+}
+
+final class AuthCancelled extends AuthResult {
+  const AuthCancelled();
+}
+
+final class AuthFailure extends AuthResult {
+  const AuthFailure({
+    required this.type,
+  });
+
+  final AuthFailureType type;
+}
