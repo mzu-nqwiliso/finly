@@ -10,6 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:finly/app/router/route_names.dart';
+import 'package:finly/features/profile/presentation/providers/profile_providers.dart';
+import 'package:go_router/go_router.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, this.controller});
@@ -27,6 +30,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   AuthScreenController _createController() {
     return AuthScreenController(repository: ref.read(authRepositoryProvider));
   }
+
+  bool _isLoadingProfile = false;
+
+  bool get _isBusy => _controller.isLoading || _isLoadingProfile;
 
   @override
   void initState() {
@@ -74,9 +81,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     switch (result) {
       case AuthSuccess():
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Successfully signed in.')),
-        );
+        _navigateAfterAuthentication();
 
       case AuthFailure(:final type):
         final message = switch (type) {
@@ -105,6 +110,56 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       case AuthCancelled():
       case null:
         break;
+    }
+  }
+
+  Future<void> _navigateAfterAuthentication() async {
+    if (_isLoadingProfile) return;
+
+    setState(() {
+      _isLoadingProfile = true;
+    });
+
+    try {
+      final repository = ref.read(profileRepositoryProvider);
+      final profile = await repository.getCurrentProfile();
+
+      if (!mounted) return;
+
+      if (!profile.hasUsername) {
+        context.goNamed(RouteNames.usernameScreen);
+        return;
+      }
+
+      if (!profile.onboardingCompleted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Username already configured.')),
+        );
+
+        return;
+      }
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Welcome back!')));
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Unable to load your profile.'),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: _navigateAfterAuthentication,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingProfile = false;
+        });
+      }
     }
   }
 
@@ -209,8 +264,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   ),
                                   isLoading:
                                       _controller.activeMethod ==
-                                      AuthMethod.google,
-                                  onPressed: _controller.isLoading
+                                          AuthMethod.google ||
+                                      _isLoadingProfile,
+                                  onPressed: _isBusy
                                       ? null
                                       : () =>
                                             _controller.run(AuthMethod.google),
@@ -224,7 +280,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   isLoading:
                                       _controller.activeMethod ==
                                       AuthMethod.phone,
-                                  onPressed: _controller.isLoading
+                                  onPressed: _isBusy
                                       ? null
                                       : () => _controller.run(AuthMethod.phone),
                                 ),
@@ -237,7 +293,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   isLoading:
                                       _controller.activeMethod ==
                                       AuthMethod.email,
-                                  onPressed: _controller.isLoading
+                                  onPressed: _isBusy
                                       ? null
                                       : () => _controller.run(AuthMethod.email),
                                 ),
@@ -256,7 +312,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                         style: AppTextStyles.bodySmall,
                                       ),
                                       TextButton(
-                                        onPressed: _controller.isLoading
+                                        onPressed: _isBusy
                                             ? null
                                             : () => _controller.run(
                                                 AuthMethod.signIn,

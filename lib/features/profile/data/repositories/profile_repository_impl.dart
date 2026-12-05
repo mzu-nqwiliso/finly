@@ -1,11 +1,33 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/repositories/profile_repository.dart';
+import '../../domain/entities/profile.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
   ProfileRepositoryImpl({required this.supabase});
 
   final SupabaseClient supabase;
+
+  @override
+  Future<Profile> getCurrentProfile() async {
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      throw StateError('No authenticated user.');
+    }
+
+    final data = await supabase
+        .from('profiles')
+        .select('id, username, onboarding_completed')
+        .eq('id', user.id)
+        .single();
+
+    return Profile(
+      id: data['id'] as String,
+      username: data['username'] as String?,
+      onboardingCompleted: data['onboarding_completed'] as bool,
+    );
+  }
 
   @override
   Future<bool> isUsernameAvailable(String username) async {

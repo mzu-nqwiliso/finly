@@ -28,6 +28,7 @@ class AuthMethodButton extends StatelessWidget {
           backgroundColor: const Color(0xFF222222),
           foregroundColor: AppColors.white,
           disabledBackgroundColor: const Color(0xFF222222),
+          disabledForegroundColor: AppColors.white,
           elevation: 0,
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(
