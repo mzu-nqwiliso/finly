@@ -3,4 +3,5 @@ abstract final class RoutePaths {
   static const String splashScreen = '/splash-screen';
   static const String onboardingScreen = '/onboarding-screen';
   static const String authScreen = '/auth-screen';
+  static const String usernameScreen = '/username-screen';
 }

@@ -12,27 +12,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({
-    super.key,
-    this.controller,
-  });
+  const OnboardingScreen({super.key, this.controller});
 
   final AuthScreenController? controller;
 
   @override
-  ConsumerState<OnboardingScreen> createState() =>
-      _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState
-    extends ConsumerState<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late AuthScreenController _controller;
   late bool _ownsController;
 
   AuthScreenController _createController() {
-    return AuthScreenController(
-      repository: ref.read(authRepositoryProvider),
-    );
+    return AuthScreenController(repository: ref.read(authRepositoryProvider));
   }
 
   @override
@@ -46,9 +39,7 @@ class _OnboardingScreenState
   }
 
   @override
-  void didUpdateWidget(
-      covariant OnboardingScreen oldWidget,
-      ) {
+  void didUpdateWidget(covariant OnboardingScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.controller != widget.controller) {
@@ -84,37 +75,32 @@ class _OnboardingScreenState
     switch (result) {
       case AuthSuccess():
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Successfully signed in.'),
-          ),
+          const SnackBar(content: Text('Successfully signed in.')),
         );
 
       case AuthFailure(:final type):
         final message = switch (type) {
           AuthFailureType.network =>
-          'Check your internet connection and try again.',
+            'Check your internet connection and try again.',
 
           AuthFailureType.configuration =>
-          'Google sign in is currently unavailable.',
+            'Google sign in is currently unavailable.',
 
           AuthFailureType.invalidCredentials =>
-          'Unable to verify your Google account.',
+            'Unable to verify your Google account.',
 
           AuthFailureType.sessionUnavailable =>
-          'Unable to establish a secure session.',
+            'Unable to establish a secure session.',
 
           AuthFailureType.providerUnavailable =>
-          'Google sign in failed. Please try again.',
+            'Google sign in failed. Please try again.',
 
-          AuthFailureType.unknown =>
-          'Something went wrong. Please try again.',
+          AuthFailureType.unknown => 'Something went wrong. Please try again.',
         };
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
 
       case AuthCancelled():
       case null:
@@ -159,8 +145,7 @@ class _OnboardingScreenState
                           animation: _controller,
                           builder: (context, _) {
                             return Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Spacer(),
 
@@ -174,22 +159,18 @@ class _OnboardingScreenState
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing24,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing24),
 
                                 RichText(
                                   text: TextSpan(
-                                    style: AppTextStyles.displayMedium
-                                        .copyWith(
+                                    style: AppTextStyles.displayMedium.copyWith(
                                       fontWeight: FontWeight.w400,
                                       height: 1.4,
                                     ),
                                     children: const [
                                       TextSpan(
                                         text: 'Take care ',
-                                        style:
-                                        AppTextStyles.displayMedium,
+                                        style: AppTextStyles.displayMedium,
                                       ),
                                       TextSpan(
                                         text: 'of ',
@@ -207,21 +188,17 @@ class _OnboardingScreenState
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing8,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing8),
 
                                 Text(
                                   'Understand your spending, build better money '
-                                      'habits, and take control of your finances.',
+                                  'habits, and take control of your finances.',
                                   style: AppTextStyles.bodySmall.copyWith(
                                     height: 1.5,
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing24,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing24),
 
                                 AuthMethodButton(
                                   label: 'Continue with Google',
@@ -231,64 +208,47 @@ class _OnboardingScreenState
                                     height: 20,
                                   ),
                                   isLoading:
-                                  _controller.activeMethod ==
+                                      _controller.activeMethod ==
                                       AuthMethod.google,
                                   onPressed: _controller.isLoading
                                       ? null
-                                      : () => _controller.run(
-                                    AuthMethod.google,
-                                  ),
+                                      : () =>
+                                            _controller.run(AuthMethod.google),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing12,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing12),
 
                                 AuthMethodButton(
                                   label: 'Continue with Phone',
-                                  leading: const Icon(
-                                    Icons.phone,
-                                    size: 20,
-                                  ),
+                                  leading: const Icon(Icons.phone, size: 20),
                                   isLoading:
-                                  _controller.activeMethod ==
+                                      _controller.activeMethod ==
                                       AuthMethod.phone,
                                   onPressed: _controller.isLoading
                                       ? null
-                                      : () => _controller.run(
-                                    AuthMethod.phone,
-                                  ),
+                                      : () => _controller.run(AuthMethod.phone),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing12,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing12),
 
                                 AuthMethodButton(
                                   label: 'Continue with Email',
-                                  leading: const Icon(
-                                    Icons.email,
-                                    size: 20,
-                                  ),
+                                  leading: const Icon(Icons.email, size: 20),
                                   isLoading:
-                                  _controller.activeMethod ==
+                                      _controller.activeMethod ==
                                       AuthMethod.email,
                                   onPressed: _controller.isLoading
                                       ? null
-                                      : () => _controller.run(
-                                    AuthMethod.email,
-                                  ),
+                                      : () => _controller.run(AuthMethod.email),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing12,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing12),
 
                                 Center(
                                   child: Wrap(
                                     alignment: WrapAlignment.center,
                                     crossAxisAlignment:
-                                    WrapCrossAlignment.center,
+                                        WrapCrossAlignment.center,
                                     spacing: AppDimensions.spacing4,
                                     children: [
                                       Text(
@@ -299,46 +259,41 @@ class _OnboardingScreenState
                                         onPressed: _controller.isLoading
                                             ? null
                                             : () => _controller.run(
-                                          AuthMethod.signIn,
-                                        ),
+                                                AuthMethod.signIn,
+                                              ),
                                         style: TextButton.styleFrom(
-                                          foregroundColor:
-                                          AppColors.primary,
+                                          foregroundColor: AppColors.primary,
                                           padding: EdgeInsets.zero,
                                           minimumSize: const Size(0, 44),
                                           tapTargetSize:
-                                          MaterialTapTargetSize
-                                              .shrinkWrap,
+                                              MaterialTapTargetSize.shrinkWrap,
                                         ),
-                                        child: _controller.activeMethod ==
-                                            AuthMethod.signIn
+                                        child:
+                                            _controller.activeMethod ==
+                                                AuthMethod.signIn
                                             ? const SizedBox.square(
-                                          dimension: 14,
-                                          child:
-                                          CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color:
-                                            AppColors.primary,
-                                          ),
-                                        )
+                                                dimension: 14,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: AppColors.primary,
+                                                    ),
+                                              )
                                             : Text(
-                                          'Sign in',
-                                          style: AppTextStyles
-                                              .bodySmall
-                                              .copyWith(
-                                            color: AppColors.primary,
-                                            fontWeight:
-                                            FontWeight.w600,
-                                          ),
-                                        ),
+                                                'Sign in',
+                                                style: AppTextStyles.bodySmall
+                                                    .copyWith(
+                                                      color: AppColors.primary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                              ),
                                       ),
                                     ],
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  height: AppDimensions.spacing32,
-                                ),
+                                const SizedBox(height: AppDimensions.spacing32),
                               ],
                             );
                           },

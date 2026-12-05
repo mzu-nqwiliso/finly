@@ -38,7 +38,7 @@ class AppButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: buttonColor,
           foregroundColor: textColor,
-          disabledBackgroundColor: buttonColor.withValues(alpha: 0.5),
+          disabledBackgroundColor: buttonColor,
           disabledForegroundColor: textColor.withValues(alpha: 0.7),
           elevation: 0,
           padding: const EdgeInsets.symmetric(
@@ -50,19 +50,17 @@ class AppButton extends StatelessWidget {
         ),
         child: isLoading
             ? SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: textColor,
-          ),
-        )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: textColor,
+                ),
+              )
             : Text(
-          label,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: textColor,
-          ),
-        ),
+                label,
+                style: AppTextStyles.labelLarge.copyWith(color: textColor),
+              ),
       ),
     );
   }
