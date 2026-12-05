@@ -13,6 +13,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/username_controller.dart';
 import '../providers/profile_providers.dart';
 
+import 'package:finly/app/router/route_names.dart';
+import 'package:finly/features/authentication/presentation/states/auth_session_state.dart';
+import 'package:go_router/go_router.dart';
+
 class UsernameScreen extends ConsumerStatefulWidget {
   const UsernameScreen({super.key});
 
@@ -34,8 +38,15 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
   void initState() {
     super.initState();
 
+    final profile = ref.read(authSessionControllerProvider).profile;
+
+    final initialUsername = profile?.username;
+
+    _usernameController.text = initialUsername ?? '';
+
     _controller = UsernameController(
       repository: ref.read(profileRepositoryProvider),
+      initialUsername: initialUsername,
     );
   }
 
@@ -95,7 +106,27 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
       return;
     }
 
-    await ref.read(authSessionControllerProvider).refreshProfile();
+    setState(() {
+      _isLeaving = true;
+    });
+
+    try {
+      final sessionController = ref.read(authSessionControllerProvider);
+
+      await sessionController.refreshProfile();
+
+      if (!mounted) return;
+
+      if (sessionController.state == AuthSessionState.currencyRequired) {
+        context.goNamed(RouteNames.currencyScreen);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLeaving = false;
+        });
+      }
+    }
   }
 
   Color get _messageColor {

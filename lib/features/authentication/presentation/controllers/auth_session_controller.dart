@@ -165,6 +165,11 @@ class AuthSessionController extends ChangeNotifier {
       return;
     }
 
+    if (!profile.hasCurrency) {
+      _setState(AuthSessionState.currencyRequired);
+      return;
+    }
+
     if (!profile.onboardingCompleted) {
       _setState(AuthSessionState.onboardingIncomplete);
       return;

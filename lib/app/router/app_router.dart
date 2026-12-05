@@ -5,6 +5,7 @@ import 'package:finly/features/authentication/presentation/states/auth_session_s
 import 'package:finly/features/authentication/presentation/screens/auth_screen.dart';
 import 'package:finly/features/error/presentation/screens/route_error_screen.dart';
 import 'package:finly/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:finly/features/profile/presentation/screens/currency_screen.dart';
 import 'package:finly/features/profile/presentation/screens/username_screen.dart';
 import 'package:finly/features/splash/presentation/screens/splash_screen.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     redirect: (context, state) {
       final currentPath = state.uri.path;
+      final profile = sessionController.profile;
 
       final destination = switch (sessionController.state) {
         AuthSessionState.initializing => RoutePaths.splashScreen,
@@ -27,8 +29,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         AuthSessionState.refreshing => switch (currentPath) {
           RoutePaths.splashScreen ||
           RoutePaths.onboardingScreen ||
-          RoutePaths.authScreen ||
-          RoutePaths.usernameScreen => currentPath,
+          RoutePaths.authScreen => currentPath,
+
+          RoutePaths.usernameScreen when profile != null => currentPath,
+
+          RoutePaths.currencyScreen when profile?.hasUsername == true =>
+            currentPath,
+
           _ => RoutePaths.splashScreen,
         },
 
@@ -39,7 +46,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
         AuthSessionState.usernameRequired => RoutePaths.usernameScreen,
 
-        AuthSessionState.currencyRequired ||
+        AuthSessionState.currencyRequired =>
+          currentPath == RoutePaths.usernameScreen &&
+                  state.uri.queryParameters['edit'] == 'true'
+              ? RoutePaths.usernameScreen
+              : RoutePaths.currencyScreen,
+
         AuthSessionState.onboardingIncomplete ||
         AuthSessionState.authenticated ||
         AuthSessionState.error => RoutePaths.splashScreen,
@@ -70,6 +82,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.usernameScreen,
         pageBuilder: (context, state) =>
             _fadePage(state, const UsernameScreen()),
+      ),
+
+      GoRoute(
+        name: RouteNames.currencyScreen,
+        path: RoutePaths.currencyScreen,
+        pageBuilder: (context, state) =>
+            _fadePage(state, const CurrencyScreen()),
       ),
 
       GoRoute(

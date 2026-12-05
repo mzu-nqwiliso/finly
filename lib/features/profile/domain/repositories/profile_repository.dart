@@ -10,4 +10,6 @@ abstract interface class ProfileRepository {
   Future<bool> isUsernameAvailable(String username);
 
   Future<void> saveUsername(String username);
+
+  Future<void> saveCurrency(String currencyCode);
 }

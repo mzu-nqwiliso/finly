@@ -18,13 +18,14 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
     final data = await supabase
         .from('profiles')
-        .select('id, username, onboarding_completed')
+        .select('id, username, preferred_currency, onboarding_completed')
         .eq('id', user.id)
         .single();
 
     return Profile(
       id: data['id'] as String,
       username: data['username'] as String?,
+      preferredCurrency: data['preferred_currency'] as String?,
       onboardingCompleted: data['onboarding_completed'] as bool,
     );
   }
@@ -61,5 +62,21 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
       rethrow;
     }
+  }
+
+  @override
+  Future<void> saveCurrency(String currencyCode) async {
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      throw StateError('No authenticated user.');
+    }
+
+    await supabase
+        .from('profiles')
+        .update({'preferred_currency': currencyCode})
+        .eq('id', user.id)
+        .select('id')
+        .single();
   }
 }
