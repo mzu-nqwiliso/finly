@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-
 import 'package:finly/app/theme/app_colors.dart';
 import 'package:finly/app/theme/app_dimensions.dart';
 import 'package:finly/app/theme/app_text_styles.dart';
+import 'package:finly/core/widgets/buttons/app_button.dart';
 
 class AppConfirmationDialog extends StatelessWidget {
   const AppConfirmationDialog({
@@ -50,7 +50,7 @@ class AppConfirmationDialog extends StatelessWidget {
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.radius20),
+        borderRadius: BorderRadius.circular(AppDimensions.radius8),
       ),
       titlePadding: const EdgeInsets.fromLTRB(
         AppDimensions.spacing24,
@@ -68,21 +68,23 @@ class AppConfirmationDialog extends StatelessWidget {
         style: AppTextStyles.bodyMedium.copyWith(height: 1.5),
       ),
       actions: [
-        TextButton(
+        AppButton(
+          label: cancelLabel,
+          size: AppButtonSize.sm,
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.textSecondary,
+          fullWidth: false,
+          borderRadius: AppDimensions.radius4,
           onPressed: () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.textSecondary,
-            textStyle: AppTextStyles.labelLarge,
-          ),
-          child: Text(cancelLabel),
         ),
-        TextButton(
+        AppButton(
+          label: confirmLabel,
+          size: AppButtonSize.sm,
+          backgroundColor: confirmColor,
+          foregroundColor: AppColors.white,
+          fullWidth: false,
+          borderRadius: AppDimensions.radius4,
           onPressed: () => Navigator.of(context).pop(true),
-          style: TextButton.styleFrom(
-            foregroundColor: confirmColor,
-            textStyle: AppTextStyles.labelLarge,
-          ),
-          child: Text(confirmLabel),
         ),
       ],
     );

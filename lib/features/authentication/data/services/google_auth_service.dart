@@ -1,10 +1,7 @@
 import 'package:google_sign_in/google_sign_in.dart';
 
 class GoogleCredentials {
-  const GoogleCredentials({
-    required this.idToken,
-    required this.accessToken,
-  });
+  const GoogleCredentials({required this.idToken, required this.accessToken});
 
   final String idToken;
   final String accessToken;
@@ -16,6 +13,8 @@ class GoogleCredentialsException implements Exception {
 
 abstract interface class GoogleAuthService {
   Future<GoogleCredentials> authenticate();
+
+  Future<void> signOut();
 }
 
 class GoogleAuthServiceImpl implements GoogleAuthService {
@@ -36,6 +35,12 @@ class GoogleAuthServiceImpl implements GoogleAuthService {
   }
 
   @override
+  Future<void> signOut() async {
+    await _initialize();
+    await googleSignIn.signOut();
+  }
+
+  @override
   Future<GoogleCredentials> authenticate() async {
     await _initialize();
 
@@ -50,10 +55,8 @@ class GoogleAuthServiceImpl implements GoogleAuthService {
     const scopes = ['email', 'profile'];
 
     final authorization =
-        await account.authorizationClient
-            .authorizationForScopes(scopes) ??
-            await account.authorizationClient
-                .authorizeScopes(scopes);
+        await account.authorizationClient.authorizationForScopes(scopes) ??
+        await account.authorizationClient.authorizeScopes(scopes);
 
     final accessToken = authorization.accessToken;
 
@@ -61,9 +64,6 @@ class GoogleAuthServiceImpl implements GoogleAuthService {
       throw const GoogleCredentialsException();
     }
 
-    return GoogleCredentials(
-      idToken: idToken,
-      accessToken: accessToken,
-    );
+    return GoogleCredentials(idToken: idToken, accessToken: accessToken);
   }
 }
