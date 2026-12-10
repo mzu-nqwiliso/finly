@@ -4,6 +4,9 @@ import 'package:finly/features/authentication/presentation/providers/auth_provid
 import 'package:finly/features/authentication/presentation/states/auth_session_state.dart';
 import 'package:finly/features/authentication/presentation/screens/auth_screen.dart';
 import 'package:finly/features/error/presentation/screens/route_error_screen.dart';
+import 'package:finly/features/home/presentation/screens/home_screen.dart';
+import 'package:finly/features/onboarding/presentation/screens/notification_screen.dart';
+import 'package:finly/features/profile/domain/entities/profile.dart';
 import 'package:finly/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:finly/features/profile/presentation/screens/currency_screen.dart';
 import 'package:finly/features/profile/presentation/screens/username_screen.dart';
@@ -19,46 +22,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: RoutePaths.splashScreen,
     refreshListenable: sessionController,
 
-    redirect: (context, state) {
-      final currentPath = state.uri.path;
-      final profile = sessionController.profile;
-
-      final destination = switch (sessionController.state) {
-        AuthSessionState.initializing => RoutePaths.splashScreen,
-
-        AuthSessionState.refreshing => switch (currentPath) {
-          RoutePaths.splashScreen ||
-          RoutePaths.onboardingScreen ||
-          RoutePaths.authScreen => currentPath,
-
-          RoutePaths.usernameScreen when profile != null => currentPath,
-
-          RoutePaths.currencyScreen when profile?.hasUsername == true =>
-            currentPath,
-
-          _ => RoutePaths.splashScreen,
-        },
-
-        AuthSessionState.unauthenticated =>
-          currentPath == RoutePaths.authScreen
-              ? RoutePaths.authScreen
-              : RoutePaths.onboardingScreen,
-
-        AuthSessionState.usernameRequired => RoutePaths.usernameScreen,
-
-        AuthSessionState.currencyRequired =>
-          currentPath == RoutePaths.usernameScreen &&
-                  state.uri.queryParameters['edit'] == 'true'
-              ? RoutePaths.usernameScreen
-              : RoutePaths.currencyScreen,
-
-        AuthSessionState.onboardingIncomplete ||
-        AuthSessionState.authenticated ||
-        AuthSessionState.error => RoutePaths.splashScreen,
-      };
-
-      return currentPath == destination ? null : destination;
-    },
+    redirect: (context, state) => resolveAuthRedirect(
+      sessionState: sessionController.state,
+      profile: sessionController.profile,
+      uri: state.uri,
+    ),
 
     errorBuilder: (context, state) => const RouteErrorScreen(),
 
@@ -92,6 +60,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       GoRoute(
+        name: RouteNames.notificationScreen,
+        path: RoutePaths.notificationScreen,
+        pageBuilder: (context, state) =>
+            _fadePage(state, const NotificationScreen()),
+      ),
+
+      GoRoute(
+        name: RouteNames.homeScreen,
+        path: RoutePaths.homeScreen,
+        pageBuilder: (context, state) => _fadePage(state, const HomeScreen()),
+      ),
+
+      GoRoute(
         name: RouteNames.authScreen,
         path: RoutePaths.authScreen,
         pageBuilder: (context, state) => _fadePage(state, const AuthScreen()),
@@ -103,6 +84,68 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
+
+// Shared by GoRouter and the route protection tests.
+String? resolveAuthRedirect({
+  required AuthSessionState sessionState,
+  required Profile? profile,
+  required Uri uri,
+}) {
+  final currentPath = uri.path;
+  final isEditing = uri.queryParameters['edit'] == 'true';
+
+  final destination = switch (sessionState) {
+    AuthSessionState.initializing => RoutePaths.splashScreen,
+
+    AuthSessionState.refreshing => switch (currentPath) {
+      RoutePaths.splashScreen ||
+      RoutePaths.onboardingScreen ||
+      RoutePaths.authScreen => currentPath,
+
+      RoutePaths.usernameScreen when profile != null => currentPath,
+
+      RoutePaths.currencyScreen when profile?.hasUsername == true =>
+        currentPath,
+
+      RoutePaths.notificationScreen
+          when profile?.hasUsername == true && profile?.hasCurrency == true =>
+        currentPath,
+
+      RoutePaths.homeScreen
+          when profile?.hasUsername == true &&
+              profile?.hasCurrency == true &&
+              profile?.onboardingCompleted == true =>
+        currentPath,
+
+      _ => RoutePaths.splashScreen,
+    },
+
+    AuthSessionState.unauthenticated =>
+      currentPath == RoutePaths.authScreen
+          ? RoutePaths.authScreen
+          : RoutePaths.onboardingScreen,
+
+    AuthSessionState.usernameRequired => RoutePaths.usernameScreen,
+
+    AuthSessionState.currencyRequired =>
+      currentPath == RoutePaths.usernameScreen && isEditing
+          ? currentPath
+          : RoutePaths.currencyScreen,
+
+    AuthSessionState.onboardingIncomplete =>
+      isEditing &&
+              (currentPath == RoutePaths.usernameScreen ||
+                  currentPath == RoutePaths.currencyScreen)
+          ? currentPath
+          : RoutePaths.notificationScreen,
+
+    AuthSessionState.authenticated => RoutePaths.homeScreen,
+
+    AuthSessionState.error => RoutePaths.splashScreen,
+  };
+
+  return currentPath == destination ? null : destination;
+}
 
 CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(

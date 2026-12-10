@@ -79,4 +79,22 @@ class ProfileRepositoryImpl implements ProfileRepository {
         .select('id')
         .single();
   }
+
+  @override
+  Future<void> completeOnboarding() async {
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      throw StateError('No authenticated user.');
+    }
+
+    await supabase
+        .from('profiles')
+        .update({'onboarding_completed': true})
+        .eq('id', user.id)
+        .not('username', 'is', null)
+        .not('preferred_currency', 'is', null)
+        .select('id')
+        .single();
+  }
 }

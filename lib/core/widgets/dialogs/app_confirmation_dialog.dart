@@ -80,8 +80,8 @@ class AppConfirmationDialog extends StatelessWidget {
         AppButton(
           label: confirmLabel,
           size: AppButtonSize.sm,
-          backgroundColor: confirmColor,
-          foregroundColor: AppColors.white,
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.primary,
           fullWidth: false,
           borderRadius: AppDimensions.radius4,
           onPressed: () => Navigator.of(context).pop(true),

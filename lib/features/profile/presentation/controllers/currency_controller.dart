@@ -4,7 +4,12 @@ import 'package:finly/core/constants/app_currencies.dart';
 import '../../domain/repositories/profile_repository.dart';
 
 class CurrencyController extends ChangeNotifier {
-  CurrencyController({required this.repository});
+  CurrencyController({required this.repository, String? initialCurrencyCode}) {
+    if (initialCurrencyCode != null &&
+        AppCurrencies.isSupported(initialCurrencyCode)) {
+      _selectedCurrencyCode = initialCurrencyCode.trim().toUpperCase();
+    }
+  }
 
   final ProfileRepository repository;
 

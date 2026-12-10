@@ -14,6 +14,7 @@ import '../widgets/currency_list_tile.dart';
 
 import 'package:finly/app/router/route_names.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
+import 'package:finly/features/authentication/presentation/states/auth_session_state.dart';
 import 'package:go_router/go_router.dart';
 
 class CurrencyScreen extends ConsumerStatefulWidget {
@@ -44,8 +45,11 @@ class _CurrencyScreenState extends ConsumerState<CurrencyScreen> {
   void initState() {
     super.initState();
 
+    final profile = ref.read(authSessionControllerProvider).profile;
+
     _controller = CurrencyController(
       repository: ref.read(profileRepositoryProvider),
+      initialCurrencyCode: profile?.preferredCurrency,
     );
   }
 
@@ -86,7 +90,14 @@ class _CurrencyScreenState extends ConsumerState<CurrencyScreen> {
         return;
       }
 
-      await ref.read(authSessionControllerProvider).refreshProfile();
+      final sessionController = ref.read(authSessionControllerProvider);
+      await sessionController.refreshProfile();
+
+      if (!mounted) return;
+
+      if (sessionController.state == AuthSessionState.onboardingIncomplete) {
+        context.goNamed(RouteNames.notificationScreen);
+      }
     } finally {
       if (mounted) {
         setState(() {

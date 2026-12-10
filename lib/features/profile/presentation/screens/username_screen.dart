@@ -119,6 +119,12 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
 
       if (sessionController.state == AuthSessionState.currencyRequired) {
         context.goNamed(RouteNames.currencyScreen);
+      } else if (sessionController.state ==
+          AuthSessionState.onboardingIncomplete) {
+        context.goNamed(
+          RouteNames.currencyScreen,
+          queryParameters: {'edit': 'true'},
+        );
       }
     } finally {
       if (mounted) {

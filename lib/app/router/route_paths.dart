@@ -5,4 +5,6 @@ abstract final class RoutePaths {
   static const String authScreen = '/auth-screen';
   static const String usernameScreen = '/username-screen';
   static const String currencyScreen = '/currency-screen';
+  static const String notificationScreen = '/notification-screen';
+  static const String homeScreen = '/home-screen';
 }

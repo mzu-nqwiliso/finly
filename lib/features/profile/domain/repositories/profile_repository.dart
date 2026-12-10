@@ -11,5 +11,7 @@ abstract interface class ProfileRepository {
 
   Future<void> saveUsername(String username);
 
-  Future<void> saveCurrency(String currencyCode);
+  Future<void> saveCurrency(String currency);
+
+  Future<void> completeOnboarding();
 }

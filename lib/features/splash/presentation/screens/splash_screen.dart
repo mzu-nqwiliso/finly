@@ -9,42 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class SplashScreen extends ConsumerStatefulWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  ConsumerState<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends ConsumerState<SplashScreen> {
-  bool _isSigningOut = false;
-
-  Future<void> _signOut() async {
-    if (_isSigningOut) return;
-
-    setState(() {
-      _isSigningOut = true;
-    });
-
-    try {
-      await ref.read(authRepositoryProvider).signOut();
-    } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to sign out. Please try again.')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSigningOut = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sessionController = ref.watch(authSessionControllerProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -74,11 +43,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 builder: (context, _) {
                   final state = sessionController.state;
 
-                  final destinationPending =
-                      state == AuthSessionState.currencyRequired ||
-                      state == AuthSessionState.onboardingIncomplete ||
-                      state == AuthSessionState.authenticated;
-
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -107,25 +71,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                           fullWidth: false,
                           size: AppButtonSize.sm,
                           onPressed: sessionController.retry,
-                        ),
-                      ] else if (destinationPending) ...[
-                        const Text(
-                          'Your session has been restored.',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.bodyMedium,
-                        ),
-
-                        const SizedBox(height: AppDimensions.spacing16),
-
-                        AppButton(
-                          label: 'Sign out',
-                          size: AppButtonSize.sm,
-                          fullWidth: false,
-                          backgroundColor: Colors.transparent,
-                          foregroundColor: AppColors.textSecondary,
-                          enabled: !_isSigningOut,
-                          isLoading: _isSigningOut,
-                          onPressed: _signOut,
                         ),
                       ] else ...[
                         const SizedBox(
