@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finly/app/theme/app_colors.dart';
 import 'package:finly/app/theme/app_dimensions.dart';
 import 'package:finly/app/theme/app_text_styles.dart';
@@ -9,16 +11,28 @@ import 'package:flutter/services.dart';
 class OtpVerificationScreen extends StatefulWidget {
   const OtpVerificationScreen({
     super.key,
-    required this.phoneNumber,
+    required String phoneNumber,
     required this.onBack,
     this.onConfirm,
     this.onResend,
-  });
+  }) : recipient = phoneNumber,
+       isEmail = false;
 
-  final String phoneNumber;
+  const OtpVerificationScreen.email({
+    super.key,
+    required String email,
+    required this.onBack,
+    this.onConfirm,
+    this.onResend,
+  }) : recipient = email,
+       isEmail = true;
+
+  final String recipient;
+  final bool isEmail;
+
   final VoidCallback onBack;
-  final ValueChanged<String>? onConfirm;
-  final VoidCallback? onResend;
+  final FutureOr<void> Function(String code)? onConfirm;
+  final FutureOr<void> Function()? onResend;
 
   @override
   State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
@@ -27,24 +41,172 @@ class OtpVerificationScreen extends StatefulWidget {
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   final TextEditingController _codeController = TextEditingController();
 
-  bool get _isValid => _codeController.text.length == 6;
+  static const int _codeLength = 6;
+  static const int _resendInterval = 60;
+
+  Timer? _resendTimer;
+  DateTime? _resendAvailableAt;
+
+  bool _isVerifying = false;
+  bool _isResending = false;
+
+  String? _verificationError;
+  String? _resendError;
+
+  String get _verificationCode => _codeController.text.replaceAll('-', '');
+
+  bool get _isValid =>
+    _verificationCode.length == _codeLength &&
+    RegExp(r'^[0-9]+$').hasMatch(_verificationCode);
+
+  bool get _isBusy => _isVerifying || _isResending;
+
+  bool get _canConfirm => _isValid && !_isBusy && widget.onConfirm != null;
+
+  bool get _canResend =>
+      !_isBusy && _remainingSeconds == 0 && widget.onResend != null;
+
+  int get _remainingSeconds {
+    final availableAt = _resendAvailableAt;
+
+    if (availableAt == null) return 0;
+
+    final remaining = availableAt.difference(DateTime.now()).inMilliseconds;
+
+    if (remaining <= 0) return 0;
+
+    return (remaining / 1000).ceil();
+  }
+
+  String get _formattedCountdown {
+    final remaining = _remainingSeconds;
+
+    final minutes = (remaining ~/ 60).toString().padLeft(2, '0');
+
+    final seconds = (remaining % 60).toString().padLeft(2, '0');
+
+    return '$minutes:$seconds';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.isEmail) {
+      _startResendCountdown();
+    }
+  }
+
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+
+    _resendAvailableAt = DateTime.now().add(
+      const Duration(seconds: _resendInterval),
+    );
+
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      setState(() {});
+
+      if (_remainingSeconds == 0) {
+        timer.cancel();
+      }
+    });
+  }
 
   void _onCodeChanged(String value) {
-    setState(() {});
+    setState(() {
+      _verificationError = null;
+    });
   }
 
   void _onBackPressed() {
+    if (_isBusy) return;
+
     FocusScope.of(context).unfocus();
 
     widget.onBack();
   }
 
-  void _onConfirmPressed() {
-    if (!_isValid || widget.onConfirm == null) return;
+  Future<void> _onConfirmPressed() async {
+    if (!_canConfirm) return;
+
+    final onConfirm = widget.onConfirm;
+
+    if (onConfirm == null) return;
+
+    final code = _verificationCode;
 
     FocusScope.of(context).unfocus();
 
-    widget.onConfirm?.call(_codeController.text);
+    setState(() {
+      _isVerifying = true;
+      _verificationError = null;
+      _resendError = null;
+    });
+
+    try {
+      await Future<void>.sync(() => onConfirm(code));
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _verificationError =
+            'Unable to verify the code. Please check it and try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isVerifying = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _onResendPressed() async {
+    if (!_canResend) return;
+
+    final onResend = widget.onResend;
+
+    if (onResend == null) return;
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isResending = true;
+      _resendError = null;
+    });
+
+    try {
+      await Future<void>.sync(onResend);
+
+      if (!mounted) return;
+
+      if (widget.isEmail) {
+        setState(() {
+          _codeController.clear();
+          _verificationError = null;
+
+          _startResendCountdown();
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _resendError = 'Unable to resend the code. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isResending = false;
+        });
+      }
+    }
   }
 
   Widget _buildHeading() {
@@ -54,7 +216,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         children: [
           const TextSpan(text: 'Please enter the code\nsent to '),
           TextSpan(
-            text: widget.phoneNumber,
+            text: widget.recipient,
             style: const TextStyle(color: AppColors.textSecondary),
           ),
         ],
@@ -63,75 +225,119 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Widget _buildCodeInput() {
+    final hasError = _verificationError != null;
+
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppDimensions.radius4),
-      borderSide: BorderSide.none,
+      borderSide: hasError
+          ? const BorderSide(color: AppColors.error)
+          : BorderSide.none,
     );
 
-    return SizedBox(
-      height: AppDimensions.inputHeight,
-      child: TextField(
-        controller: _codeController,
-        keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.done,
-        textAlign: TextAlign.center,
-        textAlignVertical: TextAlignVertical.center,
-        autofillHints: const [AutofillHints.oneTimeCode],
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(6),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: AppDimensions.inputHeight,
+          child: TextField(
+            controller: _codeController,
+            enabled: !_isBusy,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            inputFormatters: [OtpInputFormatter()],
+            autocorrect: false,
+            enableSuggestions: false,
+            cursorColor: AppColors.primary,
+            style: AppTextStyles.bodyLarge.copyWith(
+              color: AppColors.textPrimary,
+              letterSpacing: 1,
+            ),
+            onChanged: _onCodeChanged,
+            onSubmitted: (_) => _onConfirmPressed(),
+            decoration: InputDecoration(
+              hintText: 'Confirmation code',
+              hintStyle: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textMuted,
+              ),
+              filled: true,
+              fillColor: AppColors.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.spacing12,
+                vertical: AppDimensions.spacing12,
+              ),
+              border: inputBorder,
+              enabledBorder: inputBorder,
+              focusedBorder: inputBorder,
+              disabledBorder: inputBorder,
+            ),
+          ),
+        ),
+
+        if (hasError) ...[
+          const SizedBox(height: AppDimensions.spacing8),
+
+          Text(
+            _verificationError!,
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+          ),
         ],
-        autocorrect: false,
-        enableSuggestions: false,
-        cursorColor: AppColors.primary,
-        style: AppTextStyles.bodyLarge.copyWith(
-          color: AppColors.textPrimary,
-          // letterSpacing: 3,
-        ),
-        onChanged: _onCodeChanged,
-        onSubmitted: (_) => _onConfirmPressed(),
-        decoration: InputDecoration(
-          hintText: 'Confirmation code',
-          hintStyle: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textMuted,
-          ),
-          filled: true,
-          fillColor: AppColors.surface,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.spacing12,
-            vertical: AppDimensions.spacing12,
-          ),
-          border: inputBorder,
-          enabledBorder: inputBorder,
-          focusedBorder: inputBorder,
-        ),
-      ),
+      ],
     );
   }
 
   Widget _buildResendCode() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Column(
       children: [
-        const Text("Didn't receive the code?", style: AppTextStyles.bodySmall),
-        TextButton(
-          onPressed: widget.onResend,
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.spacing4,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text(
+              "Didn't receive the code?",
+              style: AppTextStyles.bodySmall,
             ),
-            minimumSize: Size.zero,
-          ),
-          child: Text(
-            'Resend code',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: widget.onResend != null
-                  ? AppColors.primary
-                  : AppColors.textMuted,
+
+            TextButton(
+              onPressed: _canResend ? _onResendPressed : null,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.spacing4,
+                ),
+                minimumSize: Size.zero,
+              ),
+              child: _isResending
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : Text(
+                      _remainingSeconds > 0
+                          ? 'Resend in $_formattedCountdown'
+                          : 'Resend code',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: _canResend
+                            ? AppColors.primary
+                            : AppColors.textMuted,
+                      ),
+                    ),
             ),
-          ),
+          ],
         ),
+
+        if (_resendError != null)
+          Text(
+            _resendError!,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+          ),
       ],
     );
   }
@@ -141,12 +347,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       children: [
         AppButton(
           label: 'Confirm code',
-          enabled: _isValid && widget.onConfirm != null,
+          enabled: _canConfirm,
+          isLoading: _isVerifying,
           backgroundColor: _isValid ? AppColors.primary : AppColors.surface,
           foregroundColor: _isValid ? AppColors.white : AppColors.textMuted,
           borderRadius: AppDimensions.radiusFull,
           onPressed: _onConfirmPressed,
         ),
+
         const SizedBox(height: AppDimensions.spacing16),
       ],
     );
@@ -154,6 +362,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _codeController.dispose();
 
     super.dispose();
@@ -164,7 +373,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
+        if (!didPop && !_isBusy) {
           _onBackPressed();
         }
       },
@@ -195,7 +404,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     IconButton(
-                      onPressed: _onBackPressed,
+                      onPressed: _isBusy ? null : _onBackPressed,
                       icon: const Icon(
                         Icons.arrow_back,
                         color: AppColors.white,
@@ -205,24 +414,29 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ),
 
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.only(
-                          top: AppDimensions.spacing32,
-                          bottom: AppDimensions.spacing24,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildHeading(),
+                      child: ScrollConfiguration(
+                        behavior: ScrollConfiguration.of(
+                          context,
+                        ).copyWith(scrollbars: false),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.only(
+                            top: AppDimensions.spacing32,
+                            bottom: AppDimensions.spacing24,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildHeading(),
 
-                            const SizedBox(height: AppDimensions.spacing24),
+                              const SizedBox(height: AppDimensions.spacing24),
 
-                            _buildCodeInput(),
+                              _buildCodeInput(),
 
-                            const SizedBox(height: AppDimensions.spacing8),
+                              const SizedBox(height: AppDimensions.spacing8),
 
-                            _buildResendCode(),
-                          ],
+                              _buildResendCode(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -234,6 +448,38 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class OtpInputFormatter extends TextInputFormatter {
+  static final RegExp _nonDigits = RegExp(r'[^0-9]');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = newValue.text.replaceAll(_nonDigits, '');
+
+    if (oldValue.text.endsWith('-') &&
+        newValue.text == oldValue.text.replaceAll('-', '')) {
+      digits = digits.substring(0, digits.length - 1);
+    }
+
+    if (digits.length > 6) {
+      digits = digits.substring(0, 6);
+    }
+
+    final formatted = digits.length >= 3
+        ? '${digits.substring(0, 3)}-${digits.substring(3)}'
+        : digits;
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(
+        offset: formatted.length,
       ),
     );
   }
