@@ -24,9 +24,24 @@ final class AuthCancelled extends AuthResult {
 }
 
 final class AuthFailure extends AuthResult {
-  const AuthFailure({
-    required this.type,
-  });
+  const AuthFailure({required this.type});
 
   final AuthFailureType type;
+}
+
+enum EmailOtpFailureType {
+  invalidEmail,
+  invalidCode,
+  rateLimited,
+  network,
+  providerUnavailable,
+  deliveryFailed,
+  sessionUnavailable,
+  unknown,
+}
+
+final class EmailOtpException implements Exception {
+  const EmailOtpException({required this.type});
+
+  final EmailOtpFailureType type;
 }

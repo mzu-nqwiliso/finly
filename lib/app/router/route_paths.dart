@@ -9,4 +9,7 @@ abstract final class RoutePaths {
   static const String homeScreen = '/home-screen';
   static const String phoneNumberScreen = '/phone-number-screen';
   static const String otpVerificationScreen = '/otp-verification-screen';
+  static const String emailAddressScreen = '/email-address-screen';
+  static const String emailOtpVerificationScreen =
+      '/email-otp-verification-screen';
 }

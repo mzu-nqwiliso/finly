@@ -237,12 +237,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 AuthMethodButton(
                                   label: 'Continue with Email',
                                   leading: const Icon(Icons.email, size: 20),
-                                  isLoading:
-                                      _controller.activeMethod ==
-                                      AuthMethod.email,
                                   onPressed: _isBusy
                                       ? null
-                                      : () => _controller.run(AuthMethod.email),
+                                      : () => context.pushNamed(
+                                          RouteNames.emailAddressScreen,
+                                        ),
                                 ),
 
                                 const SizedBox(height: AppDimensions.spacing12),

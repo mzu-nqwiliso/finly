@@ -8,6 +8,8 @@ import 'package:finly/core/widgets/buttons/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../controllers/email_auth_controller.dart';
+
 class OtpVerificationScreen extends StatefulWidget {
   const OtpVerificationScreen({
     super.key,
@@ -56,8 +58,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   String get _verificationCode => _codeController.text.replaceAll('-', '');
 
   bool get _isValid =>
-    _verificationCode.length == _codeLength &&
-    RegExp(r'^[0-9]+$').hasMatch(_verificationCode);
+      _verificationCode.length == _codeLength &&
+      RegExp(r'^[0-9]+$').hasMatch(_verificationCode);
 
   bool get _isBusy => _isVerifying || _isResending;
 
@@ -151,12 +153,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     try {
       await Future<void>.sync(() => onConfirm(code));
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _verificationError =
-            'Unable to verify the code. Please check it and try again.';
+        _verificationError = error is EmailAuthActionException
+            ? error.message
+            : 'Unable to verify the code. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -194,11 +197,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           _startResendCountdown();
         });
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _resendError = 'Unable to resend the code. Please try again.';
+        _resendError = error is EmailAuthActionException
+            ? error.message
+            : 'Unable to resend the verification code. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -307,7 +312,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppDimensions.spacing4,
                 ),
-                minimumSize: Size.zero,
+                minimumSize: const Size(0, 44),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: _isResending
                   ? const SizedBox(
@@ -432,7 +438,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
                               _buildCodeInput(),
 
-                              const SizedBox(height: AppDimensions.spacing8),
+                              const SizedBox(height: AppDimensions.spacing4),
 
                               _buildResendCode(),
                             ],
@@ -478,9 +484,7 @@ class OtpInputFormatter extends TextInputFormatter {
 
     return TextEditingValue(
       text: formatted,
-      selection: TextSelection.collapsed(
-        offset: formatted.length,
-      ),
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

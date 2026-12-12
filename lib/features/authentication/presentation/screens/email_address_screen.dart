@@ -10,6 +10,8 @@ import 'package:finly/features/authentication/presentation/widgets/auth_text_fie
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../controllers/email_auth_controller.dart';
+
 class EmailAddressScreen extends StatefulWidget {
   const EmailAddressScreen({
     super.key,
@@ -110,14 +112,16 @@ class _EmailAddressScreenState extends State<EmailAddressScreen> {
 
     try {
       await widget.onContinue(email);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to send verification code. Please try again.'),
-        ),
-      );
+      final message = error is EmailAuthActionException
+          ? error.message
+          : 'Unable to send the verification code. Please try again.';
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) {
         setState(() {

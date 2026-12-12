@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:finly/app/router/route_names.dart';
 import 'package:finly/app/router/route_paths.dart';
+import 'package:finly/core/utils/email_utils.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:finly/features/authentication/presentation/states/auth_session_state.dart';
 import 'package:finly/features/authentication/presentation/screens/auth_screen.dart';
+import 'package:finly/features/authentication/presentation/screens/email_address_screen.dart';
 import 'package:finly/features/authentication/presentation/screens/phone_number_screen.dart';
 import 'package:finly/features/authentication/presentation/screens/otp_verification_screen.dart';
 import 'package:finly/features/error/presentation/screens/route_error_screen.dart';
@@ -22,6 +26,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     initialLocation: RoutePaths.splashScreen,
+    extraCodec: const _OtpRouteArgumentsCodec(),
     refreshListenable: sessionController,
 
     redirect: (context, state) => resolveAuthRedirect(
@@ -80,6 +85,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _fadePage(state, const AuthScreen()),
       ),
 
+      // Phone number entry
       GoRoute(
         name: RouteNames.phoneNumberScreen,
         path: RoutePaths.phoneNumberScreen,
@@ -93,45 +99,121 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 context.goNamed(RouteNames.onboardingScreen);
               }
             },
+
             onContinue: (phoneNumber) async {
               await context.pushNamed<void>(
                 RouteNames.otpVerificationScreen,
-                extra: phoneNumber,
+                extra: _OtpRouteArguments.phone(phoneNumber),
               );
             },
           ),
         ),
       ),
 
+      // Email address entry
+      GoRoute(
+        name: RouteNames.emailAddressScreen,
+        path: RoutePaths.emailAddressScreen,
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          EmailAddressScreen(
+            onBack: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.goNamed(RouteNames.onboardingScreen);
+              }
+            },
+
+            onContinue: (email) async {
+              final controller = ref.read(emailAuthControllerProvider);
+
+              await controller.requestCode(email);
+
+              if (!context.mounted ||
+                  sessionController.state != AuthSessionState.unauthenticated) {
+                return;
+              }
+
+              await context.pushNamed<void>(
+                RouteNames.otpVerificationScreen,
+                extra: _OtpRouteArguments.email(email),
+              );
+            },
+          ),
+        ),
+      ),
+
+      // Shared phone and email verification
       GoRoute(
         name: RouteNames.otpVerificationScreen,
         path: RoutePaths.otpVerificationScreen,
 
         redirect: (context, state) {
-          final phoneNumber = state.extra;
+          final arguments = state.extra;
 
-          if (phoneNumber is! String || phoneNumber.isEmpty) {
-            return RoutePaths.phoneNumberScreen;
+          if (arguments is! _OtpRouteArguments) {
+            return RoutePaths.onboardingScreen;
+          }
+
+          if (!arguments.isValid) {
+            return arguments.isEmail
+                ? RoutePaths.emailAddressScreen
+                : RoutePaths.phoneNumberScreen;
           }
 
           return null;
         },
 
         pageBuilder: (context, state) {
-          final phoneNumber = state.extra as String;
+          final arguments = state.extra;
+
+          if (arguments is! _OtpRouteArguments || !arguments.isValid) {
+            return _fadePage(state, const RouteErrorScreen());
+          }
+
+          void onBack() {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.goNamed(
+                arguments.isEmail
+                    ? RouteNames.emailAddressScreen
+                    : RouteNames.phoneNumberScreen,
+              );
+            }
+          }
+
+          if (arguments.isEmail) {
+            return _fadePage(
+              state,
+              OtpVerificationScreen.email(
+                email: arguments.recipient,
+                onBack: onBack,
+
+                onConfirm: (code) async {
+                  final controller = ref.read(emailAuthControllerProvider);
+
+                  await controller.verifyCode(
+                    email: arguments.recipient,
+                    code: code,
+                  );
+                },
+
+                onResend: () async {
+                  final controller = ref.read(emailAuthControllerProvider);
+
+                  await controller.resendCode(arguments.recipient);
+                },
+              ),
+            );
+          }
 
           return _fadePage(
             state,
             OtpVerificationScreen(
-              phoneNumber: phoneNumber,
-
-              onBack: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.goNamed(RouteNames.phoneNumberScreen);
-                }
-              },
+              phoneNumber: arguments.recipient,
+              onBack: onBack,
 
               onConfirm: (_) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -174,7 +256,10 @@ String? resolveAuthRedirect({
     AuthSessionState.refreshing => switch (currentPath) {
       RoutePaths.splashScreen ||
       RoutePaths.onboardingScreen ||
-      RoutePaths.authScreen => currentPath,
+      RoutePaths.authScreen ||
+      RoutePaths.phoneNumberScreen ||
+      RoutePaths.emailAddressScreen ||
+      RoutePaths.otpVerificationScreen => currentPath,
 
       RoutePaths.usernameScreen when profile != null => currentPath,
 
@@ -197,6 +282,7 @@ String? resolveAuthRedirect({
     AuthSessionState.unauthenticated => switch (currentPath) {
       RoutePaths.authScreen ||
       RoutePaths.phoneNumberScreen ||
+      RoutePaths.emailAddressScreen ||
       RoutePaths.otpVerificationScreen => currentPath,
 
       _ => RoutePaths.onboardingScreen,
@@ -229,6 +315,7 @@ CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) {
     key: state.pageKey,
     child: child,
     transitionDuration: const Duration(milliseconds: 500),
+
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
@@ -236,4 +323,65 @@ CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) {
       );
     },
   );
+}
+
+final class _OtpRouteArguments {
+  const _OtpRouteArguments.phone(this.recipient) : isEmail = false;
+
+  const _OtpRouteArguments.email(this.recipient) : isEmail = true;
+
+  final String recipient;
+  final bool isEmail;
+
+  bool get isValid {
+    if (isEmail) {
+      return EmailUtils.isValid(recipient);
+    }
+
+    return RegExp(r'^\+[1-9][0-9]{1,14}$').hasMatch(recipient);
+  }
+}
+
+final class _OtpRouteArgumentsCodec extends Codec<Object?, Object?> {
+  const _OtpRouteArgumentsCodec();
+
+  @override
+  Converter<Object?, Object?> get decoder => const _OtpRouteArgumentsDecoder();
+
+  @override
+  Converter<Object?, Object?> get encoder => const _OtpRouteArgumentsEncoder();
+}
+
+final class _OtpRouteArgumentsDecoder extends Converter<Object?, Object?> {
+  const _OtpRouteArgumentsDecoder();
+
+  @override
+  Object? convert(Object? input) {
+    if (input == null) return null;
+
+    if (input case [String recipient, bool isEmail]) {
+      return isEmail
+          ? _OtpRouteArguments.email(recipient)
+          : _OtpRouteArguments.phone(recipient);
+    }
+
+    throw FormatException('Unable to decode OTP route arguments: $input');
+  }
+}
+
+final class _OtpRouteArgumentsEncoder extends Converter<Object?, Object?> {
+  const _OtpRouteArgumentsEncoder();
+
+  @override
+  Object? convert(Object? input) {
+    if (input == null) return null;
+
+    if (input case _OtpRouteArguments(:final recipient, :final isEmail)) {
+      return <Object?>[recipient, isEmail];
+    }
+
+    throw FormatException(
+      'Unable to encode route arguments of type ${input.runtimeType}',
+    );
+  }
 }

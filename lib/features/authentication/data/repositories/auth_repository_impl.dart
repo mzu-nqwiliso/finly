@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finly/core/utils/email_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
@@ -23,6 +24,121 @@ class AuthRepositoryImpl implements AuthRepository {
     return _googleSignInRequest ??= _authenticateWithGoogle().whenComplete(() {
       _googleSignInRequest = null;
     });
+  }
+
+  @override
+  Future<void> requestEmailOtp(String email) async {
+    final normalizedEmail = _normalizeEmail(email);
+
+    await _executeEmailOtp<void>(() async {
+      _log('Requesting email verification code');
+
+      await supabase.auth.signInWithOtp(
+        email: normalizedEmail,
+        shouldCreateUser: true,
+      );
+
+      _log('Email verification request accepted');
+    }, fallback: EmailOtpFailureType.deliveryFailed);
+  }
+
+  @override
+  Future<void> resendEmailOtp(String email) {
+    return requestEmailOtp(email);
+  }
+
+  @override
+  Future<AuthUser> verifyEmailOtp({
+    required String email,
+    required String code,
+  }) async {
+    final normalizedEmail = _normalizeEmail(email);
+    final normalizedCode = code.replaceAll('-', '').trim();
+
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(normalizedCode)) {
+      throw const EmailOtpException(type: EmailOtpFailureType.invalidCode);
+    }
+
+    return _executeEmailOtp<AuthUser>(() async {
+      _log('Verifying email code');
+
+      final response = await supabase.auth.verifyOTP(
+        email: normalizedEmail,
+        token: normalizedCode,
+        type: OtpType.email,
+      );
+
+      final user = response.user;
+
+      if (user == null || response.session == null) {
+        throw const EmailOtpException(
+          type: EmailOtpFailureType.sessionUnavailable,
+        );
+      }
+
+      _log('Email authentication successful');
+      return AuthUser(id: user.id, email: user.email);
+    }, fallback: EmailOtpFailureType.unknown);
+  }
+
+  String _normalizeEmail(String email) {
+    final normalizedEmail = EmailUtils.normalize(email);
+
+    if (normalizedEmail == null) {
+      throw const EmailOtpException(type: EmailOtpFailureType.invalidEmail);
+    }
+
+    return normalizedEmail;
+  }
+
+  Future<T> _executeEmailOtp<T>(
+    Future<T> Function() action, {
+    required EmailOtpFailureType fallback,
+  }) async {
+    try {
+      return await action();
+    } on EmailOtpException {
+      rethrow;
+    } on AuthRetryableFetchException {
+      _log('Email authentication request failed');
+      throw const EmailOtpException(type: EmailOtpFailureType.network);
+    } on SocketException {
+      _log('Network connection failed');
+      throw const EmailOtpException(type: EmailOtpFailureType.network);
+    } on TimeoutException {
+      _log('Email authentication request timed out');
+      throw const EmailOtpException(type: EmailOtpFailureType.network);
+    } on AuthException catch (error) {
+      _log('Supabase Auth error code: ${error.code}');
+      _log('Supabase Auth status: ${error.statusCode}');
+      throw EmailOtpException(
+        type: _mapEmailOtpFailure(error, fallback: fallback),
+      );
+    } catch (error) {
+      _log('Unexpected error: ${error.runtimeType}');
+      throw EmailOtpException(type: fallback);
+    }
+  }
+
+  EmailOtpFailureType _mapEmailOtpFailure(
+    AuthException error, {
+    required EmailOtpFailureType fallback,
+  }) {
+    if (error.statusCode == '429') {
+      return EmailOtpFailureType.rateLimited;
+    }
+
+    return switch (error.code) {
+      'otp_expired' || 'invalid_credentials' => EmailOtpFailureType.invalidCode,
+      'over_email_send_rate_limit' ||
+      'over_request_rate_limit' => EmailOtpFailureType.rateLimited,
+      'email_address_invalid' => EmailOtpFailureType.invalidEmail,
+      'email_provider_disabled' ||
+      'otp_disabled' ||
+      'provider_disabled' => EmailOtpFailureType.providerUnavailable,
+      'email_address_not_authorized' => EmailOtpFailureType.deliveryFailed,
+      _ => fallback,
+    };
   }
 
   @override
@@ -127,7 +243,19 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> signOut() async {
     _log('Signing out');
 
-    await googleAuthService.signOut();
+    final user = supabase.auth.currentUser;
+    final hasGoogleIdentity =
+        user?.appMetadata['provider'] == 'google' ||
+        (user?.identities?.any((identity) => identity.provider == 'google') ??
+            false);
+
+    if (hasGoogleIdentity) {
+      try {
+        await googleAuthService.signOut();
+      } catch (error) {
+        _log('Google sign out failed: ${error.runtimeType}');
+      }
+    }
 
     await supabase.auth.signOut(scope: SignOutScope.local);
 
