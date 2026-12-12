@@ -6,6 +6,8 @@ import 'package:finly/features/authentication/domain/results/auth_result.dart';
 import 'package:finly/features/authentication/presentation/controllers/auth_screen_controller.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:finly/features/authentication/presentation/widgets/auth_method_button.dart';
+import 'package:finly/app/router/route_names.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -221,12 +223,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 AuthMethodButton(
                                   label: 'Continue with Phone',
                                   leading: const Icon(Icons.phone, size: 20),
-                                  isLoading:
-                                      _controller.activeMethod ==
-                                      AuthMethod.phone,
                                   onPressed: _isBusy
                                       ? null
-                                      : () => _controller.run(AuthMethod.phone),
+                                      : () {
+                                          context.pushNamed(
+                                            RouteNames.phoneNumberScreen,
+                                          );
+                                        },
                                 ),
 
                                 const SizedBox(height: AppDimensions.spacing12),

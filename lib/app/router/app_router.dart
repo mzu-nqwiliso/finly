@@ -3,11 +3,13 @@ import 'package:finly/app/router/route_paths.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:finly/features/authentication/presentation/states/auth_session_state.dart';
 import 'package:finly/features/authentication/presentation/screens/auth_screen.dart';
+import 'package:finly/features/authentication/presentation/screens/phone_number_screen.dart';
+import 'package:finly/features/authentication/presentation/screens/otp_verification_screen.dart';
 import 'package:finly/features/error/presentation/screens/route_error_screen.dart';
 import 'package:finly/features/home/presentation/screens/home_screen.dart';
 import 'package:finly/features/onboarding/presentation/screens/notification_screen.dart';
-import 'package:finly/features/profile/domain/entities/profile.dart';
 import 'package:finly/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:finly/features/profile/domain/entities/profile.dart';
 import 'package:finly/features/profile/presentation/screens/currency_screen.dart';
 import 'package:finly/features/profile/presentation/screens/username_screen.dart';
 import 'package:finly/features/splash/presentation/screens/splash_screen.dart';
@@ -77,6 +79,79 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.authScreen,
         pageBuilder: (context, state) => _fadePage(state, const AuthScreen()),
       ),
+
+      GoRoute(
+        name: RouteNames.phoneNumberScreen,
+        path: RoutePaths.phoneNumberScreen,
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          PhoneNumberScreen(
+            onBack: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.goNamed(RouteNames.onboardingScreen);
+              }
+            },
+            onContinue: (phoneNumber) async {
+              await context.pushNamed<void>(
+                RouteNames.otpVerificationScreen,
+                extra: phoneNumber,
+              );
+            },
+          ),
+        ),
+      ),
+
+      GoRoute(
+        name: RouteNames.otpVerificationScreen,
+        path: RoutePaths.otpVerificationScreen,
+
+        redirect: (context, state) {
+          final phoneNumber = state.extra;
+
+          if (phoneNumber is! String || phoneNumber.isEmpty) {
+            return RoutePaths.phoneNumberScreen;
+          }
+
+          return null;
+        },
+
+        pageBuilder: (context, state) {
+          final phoneNumber = state.extra as String;
+
+          return _fadePage(
+            state,
+            OtpVerificationScreen(
+              phoneNumber: phoneNumber,
+
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.goNamed(RouteNames.phoneNumberScreen);
+                }
+              },
+
+              onConfirm: (_) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Phone verification is not enabled yet.'),
+                  ),
+                );
+              },
+
+              onResend: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('SMS delivery is not enabled yet.'),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
     ],
   );
 
@@ -85,7 +160,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-// Shared by GoRouter and the route protection tests.
 String? resolveAuthRedirect({
   required AuthSessionState sessionState,
   required Profile? profile,
@@ -120,10 +194,13 @@ String? resolveAuthRedirect({
       _ => RoutePaths.splashScreen,
     },
 
-    AuthSessionState.unauthenticated =>
-      currentPath == RoutePaths.authScreen
-          ? RoutePaths.authScreen
-          : RoutePaths.onboardingScreen,
+    AuthSessionState.unauthenticated => switch (currentPath) {
+      RoutePaths.authScreen ||
+      RoutePaths.phoneNumberScreen ||
+      RoutePaths.otpVerificationScreen => currentPath,
+
+      _ => RoutePaths.onboardingScreen,
+    },
 
     AuthSessionState.usernameRequired => RoutePaths.usernameScreen,
 

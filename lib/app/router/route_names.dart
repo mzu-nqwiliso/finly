@@ -6,4 +6,6 @@ abstract final class RouteNames {
   static const String currencyScreen = 'currency-screen';
   static const String notificationScreen = 'notification-screen';
   static const String homeScreen = 'home-screen';
+  static const String phoneNumberScreen = 'phone-number-screen';
+  static const String otpVerificationScreen = 'otp-verification-screen';
 }
