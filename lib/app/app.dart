@@ -32,7 +32,7 @@ class _FinalyAppState extends ConsumerState<FinalyApp> {
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Finly',
+      title: 'FINLYY',
       routerConfig: router,
     );
   }

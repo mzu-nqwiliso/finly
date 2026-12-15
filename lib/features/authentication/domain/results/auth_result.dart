@@ -45,3 +45,19 @@ final class EmailOtpException implements Exception {
 
   final EmailOtpFailureType type;
 }
+
+enum PasswordSignInFailureType {
+  invalidEmail,
+  invalidCredentials,
+  rateLimited,
+  network,
+  providerUnavailable,
+  sessionUnavailable,
+  unknown,
+}
+
+final class PasswordSignInException implements Exception {
+  const PasswordSignInException({required this.type});
+
+  final PasswordSignInFailureType type;
+}

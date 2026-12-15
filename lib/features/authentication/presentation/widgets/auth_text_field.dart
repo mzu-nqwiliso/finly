@@ -55,9 +55,7 @@ class AuthTextField extends StatelessWidget {
         TextField(
           controller: controller,
           focusNode: focusNode,
-          style: AppTextStyles.bodyLarge.copyWith(
-            color: AppColors.white,
-          ),
+          style: AppTextStyles.bodyLarge.copyWith(color: AppColors.white),
           obscureText: obscureText,
           keyboardType: keyboardType,
           onChanged: onChanged,

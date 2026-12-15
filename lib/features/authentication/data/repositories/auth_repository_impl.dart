@@ -27,6 +27,76 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AuthUser> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = EmailUtils.normalize(email);
+
+    if (normalizedEmail == null) {
+      throw const PasswordSignInException(
+        type: PasswordSignInFailureType.invalidEmail,
+      );
+    }
+
+    // Do not enforce new password creation rules on existing credentials.
+    if (password.isEmpty) {
+      throw const PasswordSignInException(
+        type: PasswordSignInFailureType.invalidCredentials,
+      );
+    }
+
+    try {
+      final response = await supabase.auth.signInWithPassword(
+        email: normalizedEmail,
+        password: password,
+      );
+
+      final user = response.user;
+      if (user == null || response.session == null) {
+        throw const PasswordSignInException(
+          type: PasswordSignInFailureType.sessionUnavailable,
+        );
+      }
+
+      return AuthUser(id: user.id, email: user.email);
+    } on PasswordSignInException {
+      rethrow;
+    } on AuthRetryableFetchException {
+      throw const PasswordSignInException(
+        type: PasswordSignInFailureType.network,
+      );
+    } on SocketException {
+      throw const PasswordSignInException(
+        type: PasswordSignInFailureType.network,
+      );
+    } on TimeoutException {
+      throw const PasswordSignInException(
+        type: PasswordSignInFailureType.network,
+      );
+    } on AuthException catch (error) {
+      final type = error.statusCode == '429'
+          ? PasswordSignInFailureType.rateLimited
+          : switch (error.code) {
+              'invalid_credentials' ||
+              'email_not_confirmed' ||
+              'user_not_found' => PasswordSignInFailureType.invalidCredentials,
+              'over_request_rate_limit' =>
+                PasswordSignInFailureType.rateLimited,
+              'email_provider_disabled' || 'provider_disabled' =>
+                PasswordSignInFailureType.providerUnavailable,
+              _ => PasswordSignInFailureType.unknown,
+            };
+
+      throw PasswordSignInException(type: type);
+    } catch (_) {
+      throw const PasswordSignInException(
+        type: PasswordSignInFailureType.unknown,
+      );
+    }
+  }
+
+  @override
   Future<void> requestEmailOtp(String email) async {
     final normalizedEmail = _normalizeEmail(email);
 

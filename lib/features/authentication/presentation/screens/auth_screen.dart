@@ -85,8 +85,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       builder: (context, _) => Column(
                         children: [
                           SizedBox(height: constraints.maxHeight * 0.19),
-                          Image.asset(
-                            AppAssets.finlyLogo,
+                          SvgPicture.asset(
+                            AppAssets.finlyyLogo,
                             width: 132,
                             height: 48,
                           ),

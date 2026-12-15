@@ -9,6 +9,7 @@ import 'package:finly/features/authentication/presentation/widgets/auth_text_fie
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../controllers/username_controller.dart';
 import '../providers/profile_providers.dart';
@@ -213,8 +214,8 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Image.asset(
-                                  AppAssets.finlyLogo,
+                                SvgPicture.asset(
+                                  AppAssets.finlyyLogo,
                                   width: 100,
                                   fit: BoxFit.contain,
                                 ),
@@ -230,7 +231,7 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
 
                                 Text(
                                   'Choose a unique username to '
-                                  'personalise your Finly account '
+                                  'personalise your FINLYY account '
                                   'and easily identify your profile.',
                                   style: AppTextStyles.bodyMedium.copyWith(
                                     height: 1.5,

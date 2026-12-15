@@ -43,8 +43,7 @@ class AuthScreenController extends ChangeNotifier {
       AuthMethod.signIn => onSignIn,
     };
 
-    final useRepository =
-        method == AuthMethod.google && repository != null;
+    final useRepository = method == AuthMethod.google && repository != null;
 
     if (!useRepository && action == null) return;
 
@@ -64,9 +63,7 @@ class AuthScreenController extends ChangeNotifier {
       }
     } catch (_) {
       if (!_disposed) {
-        _result = const AuthFailure(
-          type: AuthFailureType.unknown,
-        );
+        _result = const AuthFailure(type: AuthFailureType.unknown);
       }
     } finally {
       if (!_disposed) {

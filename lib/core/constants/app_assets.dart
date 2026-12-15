@@ -1,7 +1,7 @@
 abstract final class AppAssets {
   static const String appBackground =
       'assets/images/backgrounds/app_background.png';
-  static const String finlyLogo = 'assets/images/logos/finly_logo.png';
+  static const String finlyyLogo = 'assets/images/logos/finlyy_logo.svg';
   static const String onboardingBg =
       'assets/images/onboarding/onboarding_bg.png';
   static const String onboardingImage1 =

@@ -1,4 +1,4 @@
-# Finly
+# FINLYY
 
 Still under development
 
