@@ -279,7 +279,7 @@ class _EmailAddressScreenState extends State<EmailAddressScreen> {
                             children: [
                               const Text(
                                 'Tell us your\nemail address',
-                                style: AppTextStyles.headlineMedium,
+                                style: AppTextStyles.headlineLarge,
                               ),
 
                               const SizedBox(height: AppDimensions.spacing8),

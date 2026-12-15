@@ -215,17 +215,32 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Widget _buildHeading() {
-    return Text.rich(
-      TextSpan(
-        style: AppTextStyles.headlineMedium,
-        children: [
-          const TextSpan(text: 'Please enter the code\nsent to '),
-          TextSpan(
-            text: widget.recipient,
-            style: const TextStyle(color: AppColors.textSecondary),
+    final headingStyle = AppTextStyles.headlineLarge.copyWith(
+      color: AppColors.white,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Please enter the code', style: headingStyle),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              text: 'sent to ',
+              children: [
+                TextSpan(
+                  text: widget.recipient,
+                  style: headingStyle.copyWith(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            style: headingStyle,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

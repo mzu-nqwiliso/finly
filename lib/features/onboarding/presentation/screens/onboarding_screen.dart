@@ -206,8 +206,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   label: 'Continue with Google',
                                   leading: SvgPicture.asset(
                                     AppAssets.googleLogo,
-                                    width: 20,
-                                    height: 20,
+                                    width: 22,
+                                    height: 22,
                                   ),
                                   isLoading:
                                       _controller.activeMethod ==
@@ -222,7 +222,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
                                 AuthMethodButton(
                                   label: 'Continue with Phone',
-                                  leading: const Icon(Icons.phone, size: 20),
+                                  leading: const Icon(Icons.phone, size: 22),
                                   onPressed: _isBusy
                                       ? null
                                       : () {
@@ -236,7 +236,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
                                 AuthMethodButton(
                                   label: 'Continue with Email',
-                                  leading: const Icon(Icons.email, size: 20),
+                                  leading: const Icon(Icons.email, size: 22),
                                   onPressed: _isBusy
                                       ? null
                                       : () => context.pushNamed(
@@ -255,7 +255,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     children: [
                                       Text(
                                         'Already have an account?',
-                                        style: AppTextStyles.bodySmall,
+                                        style: AppTextStyles.bodySmall.copyWith(
+                                          color: AppColors.white,
+                                        ),
                                       ),
                                       TextButton(
                                         onPressed: _isBusy

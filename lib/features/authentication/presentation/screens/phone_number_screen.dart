@@ -92,8 +92,7 @@ class _PhoneNumberScreenState extends State<PhoneNumberScreen> {
       if (!mounted) return;
 
       setState(() {
-        _showError =
-            _phoneController.text.trim().isNotEmpty && !_isValid;
+        _showError = _phoneController.text.trim().isNotEmpty && !_isValid;
       });
     });
   }
@@ -106,8 +105,7 @@ class _PhoneNumberScreenState extends State<PhoneNumberScreen> {
     setState(() {
       _selectedCountry = country;
 
-      _showError =
-          _phoneController.text.trim().isNotEmpty && !_isValid;
+      _showError = _phoneController.text.trim().isNotEmpty && !_isValid;
     });
   }
 
@@ -228,7 +226,7 @@ class _PhoneNumberScreenState extends State<PhoneNumberScreen> {
                           children: [
                             const Text(
                               'Tell us your\nmobile number',
-                              style: AppTextStyles.headlineMedium,
+                              style: AppTextStyles.headlineLarge,
                             ),
 
                             const SizedBox(height: AppDimensions.spacing8),

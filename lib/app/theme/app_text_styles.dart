@@ -60,7 +60,7 @@ abstract final class AppTextStyles {
 
   static const TextStyle bodySmall = TextStyle(
     fontFamily: 'Manrope',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );
@@ -74,7 +74,7 @@ abstract final class AppTextStyles {
 
   static const TextStyle labelMedium = TextStyle(
     fontFamily: 'Manrope',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
