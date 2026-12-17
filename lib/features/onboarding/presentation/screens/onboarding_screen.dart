@@ -1,17 +1,17 @@
+import 'package:finly/app/router/route_names.dart';
 import 'package:finly/app/theme/app_colors.dart';
 import 'package:finly/app/theme/app_dimensions.dart';
 import 'package:finly/app/theme/app_text_styles.dart';
 import 'package:finly/core/constants/app_assets.dart';
+import 'package:finly/core/widgets/buttons/app_button.dart';
 import 'package:finly/features/authentication/domain/results/auth_result.dart';
 import 'package:finly/features/authentication/presentation/controllers/auth_screen_controller.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
-import 'package:finly/features/authentication/presentation/widgets/auth_method_button.dart';
-import 'package:finly/app/router/route_names.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, this.controller});
@@ -26,11 +26,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late AuthScreenController _controller;
   late bool _ownsController;
 
+  bool get _isBusy => _controller.isLoading;
+
   AuthScreenController _createController() {
     return AuthScreenController(repository: ref.read(authRepositoryProvider));
   }
-
-  bool get _isBusy => _controller.isLoading;
 
   @override
   void initState() {
@@ -38,7 +38,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? _createController();
-
     _controller.addListener(_handleAuthResult);
   }
 
@@ -55,7 +54,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
       _ownsController = widget.controller == null;
       _controller = widget.controller ?? _createController();
-
       _controller.addListener(_handleAuthResult);
     }
   }
@@ -110,6 +108,124 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  Widget _buildHeader() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: AppButton(
+        label: 'Sign in',
+        size: AppButtonSize.sm,
+        height: 44,
+        fullWidth: false,
+        backgroundColor: Colors.transparent,
+        foregroundColor: AppColors.info,
+        borderRadius: AppDimensions.radiusFull,
+        enabled: !_isBusy,
+        onPressed: () => context.pushNamed(RouteNames.authScreen),
+      ),
+    );
+  }
+
+  Widget _buildIntroduction() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SvgPicture.asset(
+          AppAssets.onboardingImage1,
+          width: 150,
+          height: 120,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+        ),
+
+        const SizedBox(height: AppDimensions.spacing24),
+
+        Text(
+          'Take control of your money',
+          style: AppTextStyles.displayMedium.copyWith(height: 1.25),
+        ),
+
+        const SizedBox(height: AppDimensions.spacing12),
+
+        Text(
+          'Understand your spending, build better money habits '
+          'and manage your finances with confidence.',
+          style: AppTextStyles.bodyMedium.copyWith(height: 1.5),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAuthenticationActions() {
+    return Column(
+      children: [
+        AppButton(
+          label: 'Continue with Google',
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.white,
+          borderRadius: AppDimensions.radiusFull,
+          leading: SvgPicture.asset(
+            AppAssets.googleLogo,
+            width: 22,
+            height: 22,
+            excludeFromSemantics: true,
+          ),
+          enabled: !_isBusy,
+          isLoading: _controller.activeMethod == AuthMethod.google,
+          onPressed: () => _controller.run(AuthMethod.google),
+        ),
+
+        const SizedBox(height: AppDimensions.spacing12),
+
+        AppButton(
+          label: 'Continue with Apple',
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.white,
+          borderRadius: AppDimensions.radiusFull,
+          leading: SvgPicture.asset(
+            AppAssets.appleIcon,
+            width: 22,
+            height: 22,
+            excludeFromSemantics: true,
+            colorFilter: const ColorFilter.mode(
+              AppColors.white,
+              BlendMode.srcIn,
+            ),
+          ),
+          enabled: false,
+          onPressed: null,
+        ),
+
+        const SizedBox(height: AppDimensions.spacing16),
+
+        Row(
+          children: [
+            const Expanded(child: Divider(color: AppColors.border, height: 1)),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.spacing12,
+              ),
+              child: Text('or', style: AppTextStyles.bodySmall),
+            ),
+
+            const Expanded(child: Divider(color: AppColors.border, height: 1)),
+          ],
+        ),
+
+        const SizedBox(height: AppDimensions.spacing16),
+
+        AppButton(
+          label: 'Sign up with email',
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.white,
+          borderRadius: AppDimensions.radiusFull,
+          enabled: !_isBusy,
+          onPressed: () => context.pushNamed(RouteNames.emailAddressScreen),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -130,181 +246,54 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
           child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimensions.screenPadding,
-                          vertical: AppDimensions.spacing16,
-                        ),
-                        child: AnimatedBuilder(
-                          animation: _controller,
-                          builder: (context, _) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Spacer(),
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    return ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(
+                        context,
+                      ).copyWith(scrollbars: false),
+                      child: SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: IntrinsicHeight(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppDimensions.screenPadding,
+                                AppDimensions.spacing16,
+                                AppDimensions.screenPadding,
+                                AppDimensions.spacing32,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildHeader(),
 
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: SvgPicture.asset(
-                                    AppAssets.onboardingImage1,
-                                    width: 150,
-                                    height: 120,
-                                    fit: BoxFit.contain,
+                                  const SizedBox(
+                                    height: AppDimensions.spacing24,
                                   ),
-                                ),
 
-                                const SizedBox(height: AppDimensions.spacing24),
+                                  const Spacer(),
 
-                                RichText(
-                                  text: TextSpan(
-                                    style: AppTextStyles.displayMedium.copyWith(
-                                      fontWeight: FontWeight.w400,
-                                      height: 1.4,
-                                    ),
-                                    children: const [
-                                      TextSpan(
-                                        text: 'Take care ',
-                                        style: AppTextStyles.displayMedium,
-                                      ),
-                                      TextSpan(
-                                        text: 'of ',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w300,
-                                        ),
-                                      ),
-                                      TextSpan(
-                                        text: 'Your\nFinances Today!',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w300,
-                                        ),
-                                      ),
-                                    ],
+                                  _buildIntroduction(),
+
+                                  const SizedBox(
+                                    height: AppDimensions.spacing32,
                                   ),
-                                ),
 
-                                const SizedBox(height: AppDimensions.spacing8),
-
-                                Text(
-                                  'Understand your spending, build better money '
-                                  'habits, and take control of your finances.',
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    height: 1.5,
-                                  ),
-                                ),
-
-                                const SizedBox(height: AppDimensions.spacing24),
-
-                                AuthMethodButton(
-                                  label: 'Continue with Google',
-                                  leading: SvgPicture.asset(
-                                    AppAssets.googleLogo,
-                                    width: 22,
-                                    height: 22,
-                                  ),
-                                  isLoading:
-                                      _controller.activeMethod ==
-                                      AuthMethod.google,
-                                  onPressed: _isBusy
-                                      ? null
-                                      : () =>
-                                            _controller.run(AuthMethod.google),
-                                ),
-
-                                const SizedBox(height: AppDimensions.spacing12),
-
-                                AuthMethodButton(
-                                  label: 'Continue with Phone',
-                                  leading: const Icon(Icons.phone, size: 22),
-                                  onPressed: _isBusy
-                                      ? null
-                                      : () {
-                                          context.pushNamed(
-                                            RouteNames.phoneNumberScreen,
-                                          );
-                                        },
-                                ),
-
-                                const SizedBox(height: AppDimensions.spacing12),
-
-                                AuthMethodButton(
-                                  label: 'Continue with Email',
-                                  leading: const Icon(Icons.email, size: 22),
-                                  onPressed: _isBusy
-                                      ? null
-                                      : () => context.pushNamed(
-                                          RouteNames.emailAddressScreen,
-                                        ),
-                                ),
-
-                                const SizedBox(height: AppDimensions.spacing12),
-
-                                Center(
-                                  child: Wrap(
-                                    alignment: WrapAlignment.center,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: AppDimensions.spacing4,
-                                    children: [
-                                      Text(
-                                        'Already have an account?',
-                                        style: AppTextStyles.bodySmall.copyWith(
-                                          color: AppColors.white,
-                                        ),
-                                      ),
-                                      TextButton(
-                                        onPressed: _isBusy
-                                            ? null
-                                            : () => _controller.run(
-                                                AuthMethod.signIn,
-                                              ),
-                                        style: TextButton.styleFrom(
-                                          foregroundColor: AppColors.primary,
-                                          padding: EdgeInsets.zero,
-                                          minimumSize: const Size(0, 44),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        child:
-                                            _controller.activeMethod ==
-                                                AuthMethod.signIn
-                                            ? const SizedBox.square(
-                                                dimension: 14,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: AppColors.primary,
-                                                    ),
-                                              )
-                                            : Text(
-                                                'Sign in',
-                                                style: AppTextStyles.bodySmall
-                                                    .copyWith(
-                                                      color: AppColors.primary,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                              ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-
-                                const SizedBox(height: AppDimensions.spacing32),
-                              ],
-                            );
-                          },
+                                  _buildAuthenticationActions(),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 );
               },
             ),

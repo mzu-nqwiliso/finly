@@ -6,7 +6,7 @@ import 'package:finly/app/theme/app_text_styles.dart';
 import 'package:finly/core/constants/app_assets.dart';
 import 'package:finly/core/utils/email_utils.dart';
 import 'package:finly/core/widgets/buttons/app_button.dart';
-import 'package:finly/features/authentication/presentation/widgets/auth_text_field.dart';
+import 'package:finly/core/widgets/inputs/app_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -56,9 +56,6 @@ class _EmailAddressScreenState extends State<EmailAddressScreen> {
 
     return null;
   }
-
-  Color get _validationColor =>
-      _hasError ? AppColors.error : AppColors.textMuted;
 
   void _onEmailChanged(String value) {
     _validationTimer?.cancel();
@@ -132,35 +129,24 @@ class _EmailAddressScreenState extends State<EmailAddressScreen> {
   }
 
   Widget _buildEmailInput() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeFocus(
-          excluding: _isProcessing,
-          child: IgnorePointer(
-            ignoring: _isProcessing,
-            child: AuthTextField(
-              controller: _emailController,
-              focusNode: _emailFocusNode,
-              keyboardType: TextInputType.emailAddress,
-              placeholder: 'Email address',
-              borderColor: _hasError ? AppColors.error : null,
-              autocorrect: false,
-              enableSuggestions: false,
-              onChanged: _onEmailChanged,
-            ),
-          ),
+    return ExcludeFocus(
+      excluding: _isProcessing,
+      child: IgnorePointer(
+        ignoring: _isProcessing,
+        child: AppTextField(
+          controller: _emailController,
+          focusNode: _emailFocusNode,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.email],
+          placeholder: 'Email address',
+          errorText: _hasError ? _validationMessage : null,
+          supportingText: _hasError ? null : _validationMessage,
+          autocorrect: false,
+          enableSuggestions: false,
+          onChanged: _onEmailChanged,
         ),
-
-        if (_validationMessage != null) ...[
-          const SizedBox(height: AppDimensions.spacing8),
-
-          Text(
-            _validationMessage!,
-            style: AppTextStyles.bodySmall.copyWith(color: _validationColor),
-          ),
-        ],
-      ],
+      ),
     );
   }
 

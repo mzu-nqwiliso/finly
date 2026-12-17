@@ -15,4 +15,5 @@ abstract final class AppAssets {
 
   static const String chartLineUpIcon = 'assets/icons/chart-line-up.svg';
   static const String receiptIcon = 'assets/icons/receipt.svg';
+  static const String appleIcon = 'assets/icons/apple_icon.svg';
 }

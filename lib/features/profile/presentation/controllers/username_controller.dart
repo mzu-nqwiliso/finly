@@ -14,16 +14,12 @@ enum UsernameStatus {
 }
 
 class UsernameController extends ChangeNotifier {
-UsernameController({
-  required this.repository,
-  String? initialUsername,
-}) {
-  if (initialUsername != null &&
-      _usernamePattern.hasMatch(initialUsername)) {
-    _username = initialUsername;
-    _status = UsernameStatus.available;
+  UsernameController({required this.repository, String? initialUsername}) {
+    if (initialUsername != null && _usernamePattern.hasMatch(initialUsername)) {
+      _username = initialUsername;
+      _status = UsernameStatus.available;
+    }
   }
-}
 
   final ProfileRepository repository;
 

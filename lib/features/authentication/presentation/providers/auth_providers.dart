@@ -10,6 +10,7 @@ import '../../domain/repositories/auth_repository.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../controllers/auth_session_controller.dart';
 import '../controllers/email_auth_controller.dart';
+import '../controllers/password_sign_in_controller.dart';
 
 final supabaseClientProvider = Provider<SupabaseClient>(
   (ref) => Supabase.instance.client,
@@ -47,3 +48,13 @@ final authSessionControllerProvider = Provider<AuthSessionController>((ref) {
 final emailAuthControllerProvider = Provider<EmailAuthController>((ref) {
   return EmailAuthController(repository: ref.watch(authRepositoryProvider));
 });
+
+final passwordSignInControllerProvider =
+    Provider.autoDispose<PasswordSignInController>((ref) {
+      final controller = PasswordSignInController(
+        repository: ref.watch(authRepositoryProvider),
+      );
+
+      ref.onDispose(controller.dispose);
+      return controller;
+    });

@@ -4,8 +4,8 @@ import 'package:finly/app/theme/app_text_styles.dart';
 import 'package:finly/core/constants/app_assets.dart';
 import 'package:finly/core/widgets/buttons/app_button.dart';
 import 'package:finly/core/widgets/dialogs/app_confirmation_dialog.dart';
+import 'package:finly/core/widgets/inputs/app_text_field.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
-import 'package:finly/features/authentication/presentation/widgets/auth_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,19 +136,6 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
     }
   }
 
-  Color get _messageColor {
-    if (_controller.hasError) {
-      return AppColors.error;
-    }
-
-    return _controller.status == UsernameStatus.available
-        ? AppColors.textMuted
-        : AppColors.textSecondary;
-  }
-
-  Color? get _usernameBorderColor =>
-      _controller.hasError ? AppColors.error : null;
-
   @override
   void dispose() {
     _usernameController.dispose();
@@ -243,32 +230,25 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
 
                                 IgnorePointer(
                                   ignoring: _isBusy,
-                                  child: AuthTextField(
+                                  child: AppTextField(
                                     controller: _usernameController,
                                     focusNode: _usernameFocusNode,
-                                    borderColor: _usernameBorderColor,
                                     placeholder: '@username',
                                     prefixText: '@',
+                                    errorText: _controller.hasError
+                                        ? _controller.message
+                                        : null,
+                                    supportingText:
+                                        !_controller.hasError &&
+                                            _controller.status !=
+                                                UsernameStatus.checking
+                                        ? _controller.message
+                                        : null,
                                     autocorrect: false,
                                     enableSuggestions: false,
                                     onChanged: _controller.onUsernameChanged,
                                   ),
                                 ),
-
-                                if (_controller.message != null &&
-                                    _controller.status !=
-                                        UsernameStatus.checking) ...[
-                                  const SizedBox(
-                                    height: AppDimensions.spacing8,
-                                  ),
-
-                                  Text(
-                                    _controller.message!,
-                                    style: AppTextStyles.bodySmall.copyWith(
-                                      color: _messageColor,
-                                    ),
-                                  ),
-                                ],
 
                                 if (_controller.status == UsernameStatus.error)
                                   TextButton(

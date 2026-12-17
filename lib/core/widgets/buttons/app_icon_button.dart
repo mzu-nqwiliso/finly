@@ -32,10 +32,7 @@ class AppIconButton extends StatelessWidget {
           padding: EdgeInsets.zero,
           shape: const CircleBorder(),
         ),
-        icon: Icon(
-          icon,
-          size: iconSize,
-        ),
+        icon: Icon(icon, size: iconSize),
       ),
     );
   }

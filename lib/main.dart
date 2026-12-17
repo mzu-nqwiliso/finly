@@ -15,9 +15,5 @@ Future<void> main() async {
     publishableKey: AppConfig.supabasePublishableKey,
   );
 
-  runApp(
-    const ProviderScope(
-      child: FinalyApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: FinalyApp()));
 }
