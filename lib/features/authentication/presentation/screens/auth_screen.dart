@@ -5,6 +5,7 @@ import 'package:finly/app/theme/app_text_styles.dart';
 import 'package:finly/core/constants/app_assets.dart';
 import 'package:finly/core/utils/email_utils.dart';
 import 'package:finly/core/widgets/buttons/app_button.dart';
+import 'package:finly/core/widgets/buttons/app_text_button.dart';
 import 'package:finly/core/widgets/inputs/app_password_field.dart';
 import 'package:finly/core/widgets/inputs/app_text_field.dart';
 import 'package:finly/features/authentication/presentation/providers/auth_providers.dart';
@@ -170,7 +171,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           AppTextField(
             controller: _emailController,
             focusNode: _emailFocusNode,
-            label: 'Email address',
+            label: 'Email',
             placeholder: 'Enter your email address',
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
@@ -233,22 +234,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
         const SizedBox(height: AppDimensions.spacing8),
 
-        TextButton(
-          onPressed: isLoading ? null : _onForgotPasswordPressed,
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            disabledForegroundColor: AppColors.textMuted,
-            minimumSize: const Size(double.infinity, AppDimensions.spacing48),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.spacing16,
-            ),
-          ),
-          child: Text(
-            'Forgot password?',
-            style: AppTextStyles.labelLarge.copyWith(
-              color: isLoading ? AppColors.textMuted : AppColors.primary,
-            ),
-          ),
+        AppTextButton(
+          label: 'Forgot password?',
+          enabled: !isLoading,
+          fullWidth: true,
+          onPressed: _onForgotPasswordPressed,
         ),
 
         const SizedBox(height: AppDimensions.spacing8),
