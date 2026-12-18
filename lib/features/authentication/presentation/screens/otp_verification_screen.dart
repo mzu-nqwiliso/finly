@@ -372,7 +372,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           isLoading: _isVerifying,
           backgroundColor: _isValid ? AppColors.primary : AppColors.surface,
           foregroundColor: _isValid ? AppColors.white : AppColors.textMuted,
-          borderRadius: AppDimensions.radiusFull,
+          borderRadius: AppDimensions.radius4,
           onPressed: _onConfirmPressed,
         ),
 

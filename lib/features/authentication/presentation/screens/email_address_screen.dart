@@ -136,10 +136,10 @@ class _EmailAddressScreenState extends State<EmailAddressScreen> {
         child: AppTextField(
           controller: _emailController,
           focusNode: _emailFocusNode,
+          label: 'Email address',
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.email],
-          placeholder: 'Email address',
           errorText: _hasError ? _validationMessage : null,
           supportingText: _hasError ? null : _validationMessage,
           autocorrect: false,
@@ -186,7 +186,7 @@ class _EmailAddressScreenState extends State<EmailAddressScreen> {
           enabled: _canContinue,
           isLoading: _isProcessing,
           backgroundColor: _isValid ? AppColors.primary : AppColors.surface,
-          borderRadius: AppDimensions.radiusFull,
+          borderRadius: AppDimensions.radius4,
           onPressed: _onContinuePressed,
         ),
 

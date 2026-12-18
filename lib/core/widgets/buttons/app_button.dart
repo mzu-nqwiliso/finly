@@ -18,7 +18,7 @@ class AppButton extends StatelessWidget {
     this.height,
     this.width,
     this.fullWidth = true,
-    this.borderRadius = AppDimensions.radius12,
+    this.borderRadius = AppDimensions.radius4,
     this.padding,
     this.textStyle,
     this.leading,

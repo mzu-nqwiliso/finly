@@ -293,7 +293,7 @@ class _PhoneNumberScreenState extends State<PhoneNumberScreen> {
                       backgroundColor: _isValid
                           ? AppColors.primary
                           : AppColors.surface,
-                      borderRadius: AppDimensions.radiusFull,
+                      borderRadius: AppDimensions.radius4,
                       onPressed: _onContinuePressed,
                     ),
 

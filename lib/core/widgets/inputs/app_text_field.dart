@@ -17,14 +17,15 @@ class AppTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
     this.autofillHints,
+    this.enableAutofill = false,
     this.errorText,
     this.supportingText,
     this.showClearButton = false,
     this.enabled = true,
     this.readOnly = false,
     this.autofocus = false,
-    this.autocorrect = true,
-    this.enableSuggestions = true,
+    this.autocorrect = false,
+    this.enableSuggestions = false,
     this.borderRadius = AppDimensions.radius4,
     this.onChanged,
     this.onSubmitted,
@@ -42,6 +43,7 @@ class AppTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
+  final bool enableAutofill;
 
   final String? errorText;
   final String? supportingText;
@@ -63,9 +65,16 @@ class AppTextField extends StatefulWidget {
 }
 
 class _AppTextFieldState extends State<AppTextField> {
+  static const Duration _labelAnimationDuration = Duration(milliseconds: 160);
+
   late final FocusNode _internalFocusNode;
 
   FocusNode get _focusNode => widget.focusNode ?? _internalFocusNode;
+
+  bool get _hasLabel => widget.label.isNotEmpty;
+
+  bool get _shouldFloatLabel =>
+      _hasLabel && (_focusNode.hasFocus || widget.controller.text.isNotEmpty);
 
   bool get _hasError =>
       widget.errorText != null && widget.errorText!.isNotEmpty;
@@ -84,6 +93,22 @@ class _AppTextFieldState extends State<AppTextField> {
       widget.controller.text.isNotEmpty &&
       widget.enabled &&
       !widget.readOnly;
+
+  String? get _hintText {
+    if (widget.placeholder.isEmpty) {
+      return null;
+    }
+
+    if (!_hasLabel) {
+      return widget.placeholder;
+    }
+
+    if (!_shouldFloatLabel || widget.placeholder == widget.label) {
+      return null;
+    }
+
+    return widget.placeholder;
+  }
 
   @override
   void initState() {
@@ -131,6 +156,10 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 
   Color get _borderColor {
+    if (!widget.enabled) {
+      return AppColors.border.withValues(alpha: 0.6);
+    }
+
     if (_hasError) {
       return AppColors.error;
     }
@@ -142,11 +171,16 @@ class _AppTextFieldState extends State<AppTextField> {
     return AppColors.border;
   }
 
-  OutlineInputBorder _buildBorder(Color color) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(widget.borderRadius),
-      borderSide: BorderSide(color: color, width: 1),
-    );
+  Color get _labelColor {
+    if (!widget.enabled) {
+      return AppColors.textMuted;
+    }
+
+    if (_hasError) {
+      return AppColors.error;
+    }
+
+    return _shouldFloatLabel ? AppColors.textSecondary : AppColors.textMuted;
   }
 
   @override
@@ -160,81 +194,115 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final inputBorder = _buildBorder(_borderColor);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (widget.label.isNotEmpty) ...[
-          Text(
-            widget.label,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-
-          const SizedBox(height: AppDimensions.spacing8),
-        ],
-
-        SizedBox(
+        AnimatedContainer(
+          duration: _labelAnimationDuration,
+          curve: Curves.easeOut,
           height: AppDimensions.inputHeight,
-          child: TextField(
-            controller: widget.controller,
-            focusNode: _focusNode,
-            enabled: widget.enabled,
-            readOnly: widget.readOnly,
-            autofocus: widget.autofocus,
-            keyboardType: widget.keyboardType,
-            textInputAction: widget.textInputAction,
-            textCapitalization: widget.textCapitalization,
-            inputFormatters: widget.inputFormatters,
-            autofillHints: widget.autofillHints,
-            autocorrect: widget.autocorrect,
-            enableSuggestions: widget.enableSuggestions,
-            maxLines: 1,
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: AppColors.textPrimary,
-            ),
-            cursorColor: AppColors.primary,
-            decoration: InputDecoration(
-              hintText: widget.placeholder,
-              prefixText: widget.prefixText,
-              suffixIcon: _showClearButton
-                  ? IconButton(
-                      onPressed: _clearText,
-                      tooltip: 'Clear',
-                      icon: const Icon(
-                        Icons.close,
-                        size: 18,
-                        color: AppColors.textSecondary,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            border: Border.all(color: _borderColor, width: 1),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Semantics(
+                label: _hasLabel ? widget.label : null,
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focusNode,
+                  enabled: widget.enabled,
+                  readOnly: widget.readOnly,
+                  autofocus: widget.autofocus,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  textCapitalization: widget.textCapitalization,
+                  inputFormatters: widget.inputFormatters,
+                  autofillHints: widget.enableAutofill
+                      ? widget.autofillHints
+                      : null,
+                  autocorrect: widget.autocorrect,
+                  enableSuggestions: widget.enableSuggestions,
+                  maxLines: 1,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  cursorColor: AppColors.primary,
+                  decoration: InputDecoration(
+                    hintText: _hintText,
+                    prefixText: _shouldFloatLabel ? widget.prefixText : null,
+                    suffixIcon: _showClearButton
+                        ? IconButton(
+                            onPressed: _clearText,
+                            tooltip: 'Clear',
+                            padding: EdgeInsets.zero,
+                            icon: const DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppColors.textSecondary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: SizedBox.square(
+                                dimension: 15,
+                                child: Icon(
+                                  Icons.close,
+                                  size: 11,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: EdgeInsets.fromLTRB(
+                      AppDimensions.spacing16,
+                      _hasLabel ? AppDimensions.spacing20 : 0,
+                      AppDimensions.spacing16,
+                      _hasLabel ? AppDimensions.spacing4 : 0,
+                    ),
+                    hintStyle: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                    prefixStyle: AppTextStyles.bodyLarge.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+
+              if (_hasLabel)
+                AnimatedPositioned(
+                  duration: _labelAnimationDuration,
+                  curve: Curves.easeOut,
+                  top: _shouldFloatLabel ? 4 : 16,
+                  left: AppDimensions.spacing16,
+                  right: AppDimensions.spacing16,
+                  child: IgnorePointer(
+                    child: AnimatedDefaultTextStyle(
+                      duration: _labelAnimationDuration,
+                      curve: Curves.easeOut,
+                      style:
+                          (_shouldFloatLabel
+                                  ? AppTextStyles.bodySmall
+                                  : AppTextStyles.bodyMedium)
+                              .copyWith(color: _labelColor, height: 1.2),
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    )
-                  : null,
-              filled: true,
-              fillColor: AppColors.surface,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.spacing16,
-                vertical: AppDimensions.spacing12,
-              ),
-              hintStyle: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textMuted,
-              ),
-              prefixStyle: AppTextStyles.bodyLarge.copyWith(
-                color: AppColors.textPrimary,
-              ),
-              border: inputBorder,
-              enabledBorder: inputBorder,
-              focusedBorder: inputBorder,
-              errorBorder: _buildBorder(AppColors.error),
-              focusedErrorBorder: _buildBorder(AppColors.error),
-              disabledBorder: _buildBorder(
-                AppColors.border.withValues(alpha: 0.6),
-              ),
-            ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
 

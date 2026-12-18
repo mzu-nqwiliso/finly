@@ -47,7 +47,7 @@ class RouteErrorScreen extends StatelessWidget {
                       label: 'Back to onboarding',
                       onPressed: () =>
                           context.goNamed(RouteNames.onboardingScreen),
-                      borderRadius: AppDimensions.radiusFull,
+                      borderRadius: AppDimensions.radius4,
                     ),
                     const SizedBox(height: AppDimensions.spacing12),
                     TextButton(

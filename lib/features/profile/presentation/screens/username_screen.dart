@@ -233,7 +233,8 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
                                   child: AppTextField(
                                     controller: _usernameController,
                                     focusNode: _usernameFocusNode,
-                                    placeholder: '@username',
+                                    label: 'Username',
+                                    placeholder: 'username',
                                     prefixText: '@',
                                     errorText: _controller.hasError
                                         ? _controller.message
@@ -270,7 +271,7 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
                           backgroundColor: _controller.hasInput
                               ? AppColors.primary
                               : AppColors.surface,
-                          borderRadius: AppDimensions.radiusFull,
+                          borderRadius: AppDimensions.radius4,
                           onPressed: _onContinue,
                         ),
 

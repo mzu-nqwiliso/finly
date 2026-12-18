@@ -78,4 +78,11 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
+
+  static const TextStyle labelSmall = TextStyle(
+    fontFamily: 'Manrope',
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
 }
